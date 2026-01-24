@@ -7,12 +7,66 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main>
-        <div class="canvas">
-        <button class="rectBtn">Create Rectangle</button>
-        <button class="textBtn" >Create Text</button>
+   <header class="toolbar">
+        <h1>MiniFigma</h1>
+        <div class="actions">
+          <button id="pdfBtn">PDF</button>
+          <button id="jsonBtn">JSON</button>
         </div>
-    </main>
+    </header>
+    <main class="app">
+
+    <aside class="layers-panel">
+      <h3>Layers</h3>
+      <ul class="layers-list">
+    
+      </ul>
+    </aside>
+    <div class="canvas">
+     <div class="bottom-toolbar">
+       <button id="bottombtn" class="rectBtn">▭</button>
+      <button  id="bottombtn" class="textBtn">T</button>
+      <button  id="bottombtn" class="deleteBtn"> 🗑</button>
+     </div>
+    </div>
+    
+    <aside class="properties-panel">
+      <h3>Properties</h3>
+
+      <div class="prop-group">
+        <label>X</label>
+        <input type="number" id="x">
+      </div>
+
+      <div class="prop-group">
+        <label>Y</label>
+        <input type="number" id="y">
+      </div>
+
+      <div class="prop-group">
+        <label>Width</label>
+        <input type="number" id="width">
+      </div>
+
+      <div class="prop-group">
+        <label>Height</label>
+        <input type="number"  id="height">
+      </div>
+      <div class="prop-group">
+    <label >Font Size</label>
+    <input type="number" id="fontSize">
+  </div>
+
+  <div class="prop-group">
+    <label>Color</label>
+    <input type="color" id="color">
+  </div>
+    </aside>
+  </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="script.js"></script>
+   
 </body>
 </html>

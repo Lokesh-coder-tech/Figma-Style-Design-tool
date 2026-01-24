@@ -1,8 +1,17 @@
-const canvas = document.querySelector(".canvas");
+const canvas = document.querySelector (".canvas");
 const btn = document.querySelector('.rectBtn');
+const layersPanel = document.querySelector(".layers-list");
 const textBtn = document.querySelector(".textBtn")
+const xInput = document.querySelector("#x");
+const yInput = document.querySelector("#y");
+const wInput = document.querySelector("#width");
+const hInput = document.querySelector("#height");
+const fontSizeInput = document.querySelector("#fontSize");
+const colorInput = document.querySelector("#color");
 
- let selectedRect = null;
+  let elements = []; 
+  let elementId = 0;
+  let selectedRect = null;
   let isDragging = false;
   let offsetX = 0;
   let offsetY = 0;
@@ -15,22 +24,104 @@ const textBtn = document.querySelector(".textBtn")
   let centerY = 0;
 
   function selectElement(el) {
+  selectedRect = el;
+
+  xInput.value = el.offsetLeft;
+  yInput.value = el.offsetTop;
+  wInput.value = el.offsetWidth;
+  hInput.value = el.offsetHeight;
+
+  if (el.dataset.type === "text") {
+    fontSizeInput.value = parseInt(getComputedStyle(el).fontSize);
+  }
+}
+
+function selectElement(el) {
+  if (selectedRect === el) return;
+  if (selectedRect) {
+    selectedRect.style.outline = "none";
+    selectedRect.resizeHandle.style.display = "none";
+  }
+
+  selectedRect = el;
+  el.style.outline = "2px solid blue";
+  el.resizeHandle.style.display = "block";
+}
+
+function updateLayers() {
+  layersPanel.innerHTML = "";
+
+  [...elements].reverse().forEach(el => {
+    const item = document.createElement("div");
+    item.className = "layer-item";
+    item.textContent = `${el.dataset.type} ${el.dataset.id}`;
+
+    item.onclick = () => selectElement(el);
+
+    layersPanel.appendChild(item);
+  });
+}
+function registerElement(el, type) {
+  el.dataset.id = elementId++;
+  el.dataset.type = type;
+
+  elements.push(el);
+  updateLayers();
+}
+
+function updateProperties(el) {
+  xInput.value = el.offsetLeft;
+  yInput.value = el.offsetTop;
+  wInput.value = el.offsetWidth;
+  hInput.value = el.offsetHeight;
+
+  if (el.dataset.type === "Text") {
+    fontSizeInput.value = parseInt(getComputedStyle(el).fontSize);
+    colorInput.value = rgbToHex(getComputedStyle(el).color);
+  }
+}
+function selectElement(el) {
   document.querySelectorAll(".selected").forEach(e =>
     e.classList.remove("selected")
   );
-    selectedRect = el;
+
+  selectedRect = el;
   el.classList.add("selected");
+
+  updateProperties(el);
+}
+function rgbToHex(rgb) {
+  const [r, g, b] = rgb.match(/\d+/g);
+  return "#" + [r, g, b].map(x =>
+    parseInt(x).toString(16).padStart(2, "0")
+  ).join("");
 }
 
-  btn.addEventListener('click', () => {
+document.querySelector('.deleteBtn').addEventListener('click', () => {
+  if (! selectedRect) return;
+
+  const layerId = selectedRect.dataset.layerId;
+  selectedRect.remove();
+
+  document.querySelector(`[data-layer="${layerId}"]`)?.remove();
+
+  selectedRect = null;
+});
+
+
+
+
+btn.addEventListener('click', () => {
   const rect = document.createElement("div");
   const handle = document.createElement("div");
   const rotateHandle = document.createElement("div");
   rect.style.width = " 150px"
   rect.style.height = "150px"
+  rect.classList.add("canvas-item");
   rect.style.backgroundColor = "rgba(156, 156, 156, 0.37)"
   rect.style.position = "absolute"
   canvas.appendChild(rect)
+  registerElement(rect, "Rectangle");
 
   handle.className = "resize-handle"
   rect.appendChild(handle)
@@ -43,6 +134,7 @@ const textBtn = document.querySelector(".textBtn")
 
   rect.addEventListener("click", (e) => {
    e.stopPropagation();
+   selectElement(rect);
 
   if(selectedRect){
     selectedRect.style.outline = "none";
@@ -95,20 +187,37 @@ const textBtn = document.querySelector(".textBtn")
 
 textBtn.addEventListener("click", () => {
   const text = document.createElement("div");
+  const textHandle = document.createElement("div");
   text.className = "text-box";
+  text.classList.add("canvas-item");
   text.contentEditable = false;
   text.innerText = "Type here";
   text.style.left = "120px";
   text.style.top = "120px";
 
   canvas.appendChild(text);
+  registerElement(text, "Text");
 
+  textHandle.className = "resize-textHandle";
+  text.appendChild(textHandle);
 
-  text.addEventListener("dblclick", (e) => {
+  text.resizeHandle = textHandle;
+
+  text.addEventListener("click", (e) => {
   e.stopPropagation();
+  selectElement(text);
   text.contentEditable = true;
   text.focus();
-  // text.style.border = "1px solid blue";
+  text.innerText.trim() === "Type here" ? text.innerText = "" : null;
+
+   if(selectedRect){
+    selectedRect.style.outline = "none";
+    selectedRect.resizeHandle.style.display = "none";
+  }
+
+   selectedRect = text;
+   text.style.outline = "2px solid blue"
+   text.resizeHandle.style.display = "block";
   });
 
   text.addEventListener("mousedown", (e) => {
@@ -123,6 +232,17 @@ textBtn.addEventListener("click", () => {
     offsetX = e.clientX - text.offsetLeft;
     offsetY = e.clientY - text.offsetTop;
   });
+    textHandle.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+
+    isResizing = true;
+    
+    startX = e.clientX;
+    startY = e.clientY;
+
+    startWidth = text.offsetWidth;
+    startHeight = text.offsetHeight;
+  })
 });
 
 
@@ -254,6 +374,96 @@ document.addEventListener("keydown" , (e) => {
 
 })
 
+xInput.oninput = () => {
+  if (!selectedRect) return;
+  selectedRect.style.left = xInput.value + "px";
+};
+
+yInput.oninput = () => {
+  if (!selectedRect) return;
+  selectedRect.style.top = yInput.value + "px";
+};
+
+wInput.oninput = () => {
+  if (!selectedRect) return;
+  selectedRect.style.width = wInput.value + "px";
+};
+
+hInput.oninput = () => {
+  if (!selectedRect) return;
+  selectedRect.style.height = hInput.value + "px";
+};
+
+fontSizeInput.oninput = () => {
+  if (!selectedRect) return;
+  if (selectedRect.dataset.type === "text") {
+    selectedRect.style.fontSize = fontSizeInput.value + "px";
+  }
+   console.log(selectedRect.tagName);
+};
+
+colorInput.oninput = () => {
+  if (!selectedRect) return;
+  selectedRect.style.backgroundColor = colorInput.value;
+};
+
+document.getElementById("jsonBtn").addEventListener("click", exportDocument);
+
+function exportDocument() {
+  const elements = [];
+
+  document.querySelectorAll(".canvas-item").forEach(el => {
+    elements.push({
+      type: el.dataset.type,
+      x: el.offsetLeft,
+      y: el.offsetTop,
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+      text: el.innerText || "",
+      color: el.style.backgroundColor || el.style.color || ""
+    });
+  });
+
+  const dataStr = JSON.stringify(elements, null, 2);
+  const blob = new Blob([dataStr], { type: "application/json" });
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "minifigma-design.json";
+  link.click();
+}
+
+document.getElementById("pdfBtn").addEventListener("click", saveAsPDF);
+
+function saveAsPDF() {
+  const canvasArea = document.querySelector(".canvas"); 
+
+  html2canvas(canvasArea, {
+    scale: 2,       
+    useCORS: true
+  }).then(canvas => {
+    const imgData = canvas.toDataURL("image/png");
+
+    const { jsPDF } = window.jspdf;
+
+    const pdf = new jsPDF({
+      orientation: "landscape",
+      unit: "px",
+      format: [canvas.width, canvas.height]
+    });
+
+    pdf.addImage(
+      imgData,
+      "PNG",
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    pdf.save("minifigma-document.pdf");
+  });
+}
 
 
 
